@@ -1,4 +1,4 @@
-"""Persian Tools: Jalali dates, Persian numbers and Iranian validators.
+"""Persian Tools: Jalali dates, Persian numbers, Iranian validators and banking.
 
 Zero-dependency helpers for Persian/Iranian tasks, built for AI agents
 and the humans who work with them.
@@ -8,6 +8,17 @@ and the humans who work with them.
 '۳ دی ۱۴۰۵'
 """
 
+from .banking import (
+    CARD_BINS,
+    IBAN_BANK_CODES,
+    bank_from_card,
+    bank_from_iban,
+    format_card,
+    is_valid_card,
+    is_valid_iban,
+    validate_card_number,
+    validate_iban,
+)
 from .dates import (
     PERSIAN_MONTHS,
     format_jalali,
@@ -32,14 +43,21 @@ from .validators import (
     normalize_mobile,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
+    "CARD_BINS",
+    "IBAN_BANK_CODES",
     "PERSIAN_MONTHS",
+    "bank_from_card",
+    "bank_from_iban",
+    "format_card",
     "format_jalali",
     "format_money",
     "gregorian_to_jalali",
     "is_jalali_leap",
+    "is_valid_card",
+    "is_valid_iban",
     "is_valid_mobile",
     "is_valid_national_code",
     "is_valid_postal_code",
@@ -54,4 +72,6 @@ __all__ = [
     "to_english_digits",
     "to_persian_digits",
     "toman_to_rial",
+    "validate_card_number",
+    "validate_iban",
 ]

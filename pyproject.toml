@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "persian-tools"
-version = "0.1.0"
-description = "Jalali dates, Persian number words, تومان/ریال money and Iranian validators — zero-dependency toolkit for AI agents and humans"
+version = "0.2.0"
+description = "Jalali dates, Persian number words, تومان/ریال money, Iranian validators and bank card/IBAN tools — zero-dependency toolkit for AI agents and humans"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }

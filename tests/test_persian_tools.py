@@ -1,10 +1,15 @@
 import unittest
 
 from persian_tools import (
+    bank_from_card,
+    bank_from_iban,
+    format_card,
     format_jalali,
     format_money,
     gregorian_to_jalali,
     is_jalali_leap,
+    is_valid_card,
+    is_valid_iban,
     is_valid_mobile,
     is_valid_national_code,
     is_valid_postal_code,
@@ -18,6 +23,8 @@ from persian_tools import (
     to_english_digits,
     to_persian_digits,
     toman_to_rial,
+    validate_card_number,
+    validate_iban,
 )
 
 
@@ -96,6 +103,47 @@ class TestValidators(unittest.TestCase):
         self.assertTrue(is_valid_postal_code("1234567890"))
         self.assertFalse(is_valid_postal_code("0123456789"))
         self.assertFalse(is_valid_postal_code("12345"))
+
+
+class TestBanking(unittest.TestCase):
+    def test_card_validation(self):
+        # Constructed with a valid Luhn check digit for BIN 603799 (Melli).
+        self.assertTrue(validate_card_number("6037991234567893"))
+        self.assertTrue(validate_card_number("6037 9912 3456 7893"))
+        self.assertTrue(validate_card_number("۶۰۳۷۹۹۱۲۳۴۵۶۷۸۹۳"))
+        self.assertTrue(is_valid_card("6104331234567890"))
+        # One mistyped digit breaks the checksum.
+        self.assertFalse(validate_card_number("6037991234567890"))
+        self.assertFalse(validate_card_number("603799123456789"))
+        self.assertFalse(validate_card_number("1111111111111111"))
+        self.assertFalse(validate_card_number(""))
+
+    def test_bank_from_card(self):
+        self.assertEqual(bank_from_card("6037991234567893"), "بانک ملی ایران")
+        self.assertEqual(bank_from_card("6104331234567890"), "بانک ملت")
+        self.assertEqual(bank_from_card("621986"), "بانک سامان")
+        self.assertIsNone(bank_from_card("9999991234567890"))
+        self.assertIsNone(bank_from_card("6037"))
+
+    def test_format_card(self):
+        self.assertEqual(format_card("6037991234567893"), "6037 9912 3456 7893")
+
+    def test_iban_validation(self):
+        # Constructed with correct mod-97 check digits; 017 = Melli.
+        self.assertTrue(validate_iban("IR270171234567890123456789"))
+        self.assertTrue(validate_iban("ir27 0171 2345 6789 0123 4567 89"))
+        self.assertTrue(is_valid_iban("IR430120000000000000000001"))
+        self.assertFalse(validate_iban("IR270171234567890123456780"))
+        self.assertFalse(validate_iban("IR27017123456789012345678"))
+        self.assertFalse(validate_iban("DE270171234567890123456789"))
+
+    def test_bank_from_iban(self):
+        self.assertEqual(
+            bank_from_iban("IR270171234567890123456789"), "بانک ملی ایران"
+        )
+        self.assertEqual(bank_from_iban("IR430120000000000000000001"), "بانک ملت")
+        self.assertIsNone(bank_from_iban("IR000990000000000000000000"))
+        self.assertIsNone(bank_from_iban("not-an-iban"))
 
 
 class TestText(unittest.TestCase):

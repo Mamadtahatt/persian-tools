@@ -1,6 +1,6 @@
 ---
 name: persian-tools
-description: Use for Persian/Iranian tasks — Jalali (Shamsi) date conversion and formatting, spelling numbers in Persian words, parsing Persian/Arabic digits, تومان/ریال money formatting, validating Iranian national codes (کد ملی), mobile numbers and postal codes, and normalizing Persian text (ی/ک, ZWNJ, digits). Trigger whenever the user writes in Persian, mentions Jalali/Shamsi dates, تومان, کد ملی, or Iranian phone/postal codes.
+description: Use for Persian/Iranian tasks — Jalali (Shamsi) date conversion and formatting, spelling numbers in Persian words, parsing Persian/Arabic digits, تومان/ریال money formatting, validating Iranian national codes (کد ملی), mobile numbers and postal codes, checking Iranian bank card numbers (شماره کارت) and IBANs (شبا) and identifying their bank (بانک), and normalizing Persian text (ی/ک, ZWNJ, digits). Trigger whenever the user writes in Persian, mentions Jalali/Shamsi dates, تومان, کد ملی, شماره کارت, شبا, بانک, or Iranian phone/postal codes.
 ---
 
 # Persian Tools
@@ -58,6 +58,24 @@ is_valid_postal_code("1234567890")       # True
 ```
 
 Never invent or "fix" a national code; validate and report.
+
+## Bank cards and IBANs (شماره کارت و شبا)
+
+```python
+from persian_tools import validate_card_number, bank_from_card, format_card
+from persian_tools import validate_iban, bank_from_iban
+
+validate_card_number("6037 9912 3456 7893")   # True (Luhn checksum)
+validate_card_number("6037991234567890")      # False — mistyped card
+bank_from_card("6037991234567893")            # 'بانک ملی ایران' (from BIN)
+format_card("6037991234567893")               # '6037 9912 3456 7893'
+validate_iban("IR270171234567890123456789")   # True (mod-97)
+bank_from_iban("IR270171234567890123456789")  # 'بانک ملی ایران'
+```
+
+A failed Luhn/mod-97 check means the number was mistyped — say so
+instead of guessing the correct digit. Bank names come from the card
+BIN (first six digits) or the IBAN bank code.
 
 ## Persian text
 
