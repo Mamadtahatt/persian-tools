@@ -1,0 +1,114 @@
+import unittest
+
+from persian_tools import (
+    format_jalali,
+    format_money,
+    gregorian_to_jalali,
+    is_jalali_leap,
+    is_valid_mobile,
+    is_valid_national_code,
+    is_valid_postal_code,
+    jalali_month_days,
+    jalali_to_gregorian,
+    normalize_mobile,
+    normalize_persian,
+    number_to_persian_words,
+    parse_number,
+    rial_to_toman,
+    to_english_digits,
+    to_persian_digits,
+    toman_to_rial,
+)
+
+
+class TestDates(unittest.TestCase):
+    def test_known_dates(self):
+        self.assertEqual(gregorian_to_jalali(2026, 12, 24), (1405, 10, 3))
+        self.assertEqual(gregorian_to_jalali(2024, 3, 20), (1403, 1, 1))
+        self.assertEqual(gregorian_to_jalali(2007, 12, 23), (1386, 10, 2))
+
+    def test_round_trip(self):
+        for date in [(2024, 2, 29), (2025, 1, 1), (2030, 12, 23), (1979, 2, 11)]:
+            self.assertEqual(jalali_to_gregorian(*gregorian_to_jalali(*date)), date)
+
+    def test_leap_years(self):
+        self.assertTrue(is_jalali_leap(1403))
+        self.assertFalse(is_jalali_leap(1404))
+        self.assertEqual(jalali_month_days(1403, 12), 30)
+        self.assertEqual(jalali_month_days(1404, 12), 29)
+        self.assertEqual(jalali_month_days(1405, 1), 31)
+        self.assertEqual(jalali_month_days(1405, 7), 30)
+
+    def test_format(self):
+        self.assertEqual(format_jalali(1405, 10, 3, persian_digits=True), "۳ دی ۱۴۰۵")
+        self.assertEqual(format_jalali(1403, 1, 1), "1 فروردین 1403")
+
+    def test_invalid(self):
+        with self.assertRaises(ValueError):
+            jalali_to_gregorian(1404, 12, 30)
+        with self.assertRaises(ValueError):
+            gregorian_to_jalali(2026, 2, 30)
+
+
+class TestNumbers(unittest.TestCase):
+    def test_words(self):
+        self.assertEqual(number_to_persian_words(0), "صفر")
+        self.assertEqual(number_to_persian_words(7), "هفت")
+        self.assertEqual(number_to_persian_words(21), "بیست و یک")
+        self.assertEqual(number_to_persian_words(100), "یکصد")
+        self.assertEqual(number_to_persian_words(1000), "هزار")
+        self.assertEqual(
+            number_to_persian_words(1234567),
+            "یک میلیون و دویست و سی و چهار هزار و پانصد و شصت و هفت",
+        )
+        self.assertEqual(number_to_persian_words(-5), "منفی پنج")
+
+    def test_parse(self):
+        self.assertEqual(parse_number("۱,۵۰۰,۰۰۰ تومان"), 1500000)
+        self.assertEqual(parse_number("١٢٣"), 123)
+        self.assertEqual(parse_number("42"), 42)
+        with self.assertRaises(ValueError):
+            parse_number("abc")
+
+    def test_money(self):
+        self.assertEqual(format_money(1500000), "1,500,000 تومان")
+        self.assertEqual(format_money(1500000, persian_digits=True), "۱,۵۰۰,۰۰۰ تومان")
+        self.assertEqual(toman_to_rial(1500), 15000)
+        self.assertEqual(rial_to_toman(15000), 1500)
+
+
+class TestValidators(unittest.TestCase):
+    def test_national_code(self):
+        self.assertTrue(is_valid_national_code("0012345679"))
+        self.assertFalse(is_valid_national_code("0012345678"))
+        self.assertFalse(is_valid_national_code("1111111111"))
+        self.assertFalse(is_valid_national_code("123"))
+
+    def test_mobile(self):
+        self.assertEqual(normalize_mobile("+98 912 345 6789"), "09123456789")
+        self.assertEqual(normalize_mobile("00989123456789"), "09123456789")
+        self.assertEqual(normalize_mobile("۰۹۱۲۳۴۵۶۷۸۹"), "09123456789")
+        self.assertTrue(is_valid_mobile("09123456789"))
+        self.assertFalse(is_valid_mobile("08123456789"))
+        self.assertIsNone(normalize_mobile("12345"))
+
+    def test_postal_code(self):
+        self.assertTrue(is_valid_postal_code("1234567890"))
+        self.assertFalse(is_valid_postal_code("0123456789"))
+        self.assertFalse(is_valid_postal_code("12345"))
+
+
+class TestText(unittest.TestCase):
+    def test_digits(self):
+        self.assertEqual(to_persian_digits("1405"), "۱۴۰۵")
+        self.assertEqual(to_english_digits("۱۴۰۵"), "1405")
+        self.assertEqual(to_english_digits("١٤٠٥"), "1405")
+
+    def test_normalize(self):
+        self.assertEqual(normalize_persian("مي‌خواهم كتاب"), "می‌خواهم کتاب")
+        self.assertEqual(normalize_persian("سلامـــ"), "سلام")
+        self.assertEqual(normalize_persian("  متن   با  فاصله "), "متن با فاصله")
+
+
+if __name__ == "__main__":
+    unittest.main()
