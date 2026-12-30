@@ -19,11 +19,11 @@ Python 3.9+, no dependencies.
 
 | Area | Functions |
 | --- | --- |
-| 📅 Jalali calendar | `gregorian_to_jalali`, `jalali_to_gregorian`, `today_jalali`, `format_jalali`, `is_jalali_leap` |
+| 📅 Jalali calendar | `gregorian_to_jalali`, `jalali_to_gregorian`, `today_jalali`, `format_jalali`, `is_jalali_leap`, `jalali_month_days` |
 | 🔢 Number words | `number_to_persian_words`, `parse_number` |
 | 💰 Money | `format_money`, `toman_to_rial`, `rial_to_toman` |
-| 🪪 Validators | `is_valid_national_code`, `normalize_mobile`, `is_valid_postal_code` |
-| 💳 Banking | `validate_card_number`, `bank_from_card`, `format_card`, `validate_iban`, `bank_from_iban` |
+| 🪪 Validators | `is_valid_national_code`, `normalize_mobile`, `is_valid_mobile`, `is_valid_postal_code` |
+| 💳 Banking | `validate_card_number` (`is_valid_card`), `bank_from_card`, `format_card`, `validate_iban` (`is_valid_iban`), `bank_from_iban` |
 | ✍️ Text | `normalize_persian`, `to_persian_digits`, `to_english_digits` |
 
 ## Quick start
@@ -56,6 +56,12 @@ validate_iban("IR270171234567890123456789")       # True (mod-97)
 bank_from_iban("IR270171234567890123456789")      # 'بانک ملی ایران'
 ```
 
+Validators are strict about characters: spaces, dashes and Persian
+digits are fine, but `"0012345679abc"` is not a national code even
+though its digits pass the checksum. Jalali conversion covers years
+-61 to 3177 and raises `ValueError` outside that range instead of
+guessing.
+
 ## Use it as an Agent Skill
 
 This repo ships a [`SKILL.md`](SKILL.md) in the Agent Skills format, so
@@ -68,6 +74,9 @@ Iranian validators instead of improvising.
 ```bash
 python -m unittest discover -s tests
 ```
+
+The suite also runs every docstring example as a doctest. See
+[CHANGELOG.md](CHANGELOG.md) for release notes.
 
 ## فارسی
 

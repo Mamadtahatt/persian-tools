@@ -37,6 +37,8 @@ def _jal_cal(jy: int) -> Tuple[int, int, int]:
 
     ``leap`` is 0 when ``jy`` itself is a leap year.
     """
+    if not -61 <= jy <= 3177:
+        raise ValueError("Jalali year must be between -61 and 3177")
     breaks = _BREAKS
     bl = len(breaks)
     gy = jy + 621
@@ -168,6 +170,8 @@ def format_jalali(jy: int, jm: int, jd: int, persian_digits: bool = False) -> st
     """
     if not 1 <= jm <= 12:
         raise ValueError("month must be between 1 and 12")
+    if not 1 <= jd <= jalali_month_days(jy, jm):
+        raise ValueError("day is out of range for this Jalali month")
     text = f"{jd} {PERSIAN_MONTHS[jm - 1]} {jy}"
     if persian_digits:
         from .text import to_persian_digits

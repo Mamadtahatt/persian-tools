@@ -83,7 +83,7 @@ def parse_number(text: Union[str, int, float]) -> int:
     cleaned = to_english_digits(str(text))
     cleaned = cleaned.replace("تومان", "").replace("ریال", "")
     cleaned = re.sub(r"[,٬\s_]", "", cleaned).strip()
-    if not re.fullmatch(r"-?\d+", cleaned):
+    if not re.fullmatch(r"[+-]?\d+", cleaned):
         raise ValueError(f"cannot parse a number from {text!r}")
     return int(cleaned)
 
@@ -108,5 +108,12 @@ def toman_to_rial(toman: Union[int, float]) -> int:
 
 
 def rial_to_toman(rial: Union[int, float]) -> int:
-    """Convert ریال to تومان (1 تومان = 10 ریال)."""
-    return int(rial) // 10
+    """Convert ریال to تومان (1 تومان = 10 ریال), truncating toward zero.
+
+    >>> rial_to_toman(15005)
+    1500
+    >>> rial_to_toman(-15)
+    -1
+    """
+    value = int(rial)
+    return value // 10 if value >= 0 else -(-value // 10)

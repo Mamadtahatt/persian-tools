@@ -8,8 +8,17 @@ from typing import Optional
 from .text import to_english_digits
 
 
-def _digits_only(value: str) -> str:
-    return re.sub(r"\D", "", to_english_digits(str(value)))
+def _digits_only(value: str, extra: str = "") -> Optional[str]:
+    """Digits of ``value``, or None if it holds anything but digits,
+    spaces, dashes and the characters in ``extra``.
+
+    Strict on purpose: "0012345679abc" is not a national code, even
+    though its digits pass the checksum.
+    """
+    text = to_english_digits(str(value)).strip()
+    if not re.fullmatch(r"[0-9 \-" + re.escape(extra) + r"]*", text):
+        return None
+    return re.sub(r"\D", "", text)
 
 
 def is_valid_national_code(code: str) -> bool:
@@ -21,7 +30,7 @@ def is_valid_national_code(code: str) -> bool:
     False
     """
     digits = _digits_only(code)
-    if len(digits) != 10:
+    if digits is None or len(digits) != 10:
         return False
     # Codes of one repeated digit pass the checksum but are not issued.
     if len(set(digits)) == 1:
@@ -43,10 +52,13 @@ def normalize_mobile(number: str) -> Optional[str]:
     >>> normalize_mobile("+98 912 345 6789")
     '09123456789'
     """
-    digits = _digits_only(number)
+    digits = _digits_only(number, extra="+()")
+    if digits is None:
+        return None
     if digits.startswith("0098"):
         digits = digits[4:]
-    elif digits.startswith("98") and len(digits) == 12:
+    elif digits.startswith("98") and len(digits) in (12, 13):
+        # 13 digits is the common "+98 0912 ..." spelling, trunk 0 kept.
         digits = digits[2:]
     if len(digits) == 10 and digits.startswith("9"):
         digits = "0" + digits
@@ -67,4 +79,4 @@ def is_valid_postal_code(code: str) -> bool:
     True
     """
     digits = _digits_only(code)
-    return bool(re.fullmatch(r"[1-9]\d{9}", digits))
+    return digits is not None and bool(re.fullmatch(r"[1-9]\d{9}", digits))

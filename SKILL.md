@@ -49,7 +49,7 @@ always quote prices in تومان even when official documents use ریال.
 ## Iranian identifiers
 
 ```python
-from persian_tools import is_valid_national_code, normalize_mobile
+from persian_tools import is_valid_national_code, normalize_mobile, is_valid_mobile
 from persian_tools import is_valid_postal_code
 
 is_valid_national_code("0012345679")     # True (checksum verified)
@@ -57,7 +57,10 @@ normalize_mobile("+98 912 345 6789")      # '09123456789'
 is_valid_postal_code("1234567890")       # True
 ```
 
-Never invent or "fix" a national code; validate and report.
+Never invent or "fix" a national code; validate and report. Validators
+reject stray letters (`"0012345679abc"` is invalid); `normalize_mobile`
+also accepts the `+98 0912 ...` spelling. Jalali years outside -61..3177
+raise `ValueError`.
 
 ## Bank cards and IBANs (شماره کارت و شبا)
 

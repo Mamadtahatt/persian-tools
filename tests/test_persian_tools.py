@@ -1,4 +1,15 @@
+import doctest
 import unittest
+
+import persian_tools
+from persian_tools import banking, dates, numbers, text, validators
+
+
+def load_tests(loader, tests, pattern):
+    # Every docstring example is a promise; run them all as tests.
+    for module in (persian_tools, banking, dates, numbers, text, validators):
+        tests.addTests(doctest.DocTestSuite(module))
+    return tests
 
 from persian_tools import (
     bank_from_card,
@@ -55,6 +66,15 @@ class TestDates(unittest.TestCase):
             jalali_to_gregorian(1404, 12, 30)
         with self.assertRaises(ValueError):
             gregorian_to_jalali(2026, 2, 30)
+        with self.assertRaises(ValueError):
+            format_jalali(1405, 10, 99)
+        with self.assertRaises(ValueError):
+            format_jalali(1405, 10, 0)
+        # Outside the arithmetic calendar's range: fail, don't guess.
+        with self.assertRaises(ValueError):
+            jalali_to_gregorian(4000, 1, 1)
+        with self.assertRaises(ValueError):
+            is_jalali_leap(99999)
 
 
 class TestNumbers(unittest.TestCase):
@@ -74,6 +94,7 @@ class TestNumbers(unittest.TestCase):
         self.assertEqual(parse_number("۱,۵۰۰,۰۰۰ تومان"), 1500000)
         self.assertEqual(parse_number("١٢٣"), 123)
         self.assertEqual(parse_number("42"), 42)
+        self.assertEqual(parse_number("+42"), 42)
         with self.assertRaises(ValueError):
             parse_number("abc")
 
@@ -82,6 +103,7 @@ class TestNumbers(unittest.TestCase):
         self.assertEqual(format_money(1500000, persian_digits=True), "۱,۵۰۰,۰۰۰ تومان")
         self.assertEqual(toman_to_rial(1500), 15000)
         self.assertEqual(rial_to_toman(15000), 1500)
+        self.assertEqual(rial_to_toman(-15), -1)  # truncates toward zero
 
 
 class TestValidators(unittest.TestCase):
@@ -90,6 +112,8 @@ class TestValidators(unittest.TestCase):
         self.assertFalse(is_valid_national_code("0012345678"))
         self.assertFalse(is_valid_national_code("1111111111"))
         self.assertFalse(is_valid_national_code("123"))
+        # Right digits plus junk is still not a national code.
+        self.assertFalse(is_valid_national_code("0012345679abc"))
 
     def test_mobile(self):
         self.assertEqual(normalize_mobile("+98 912 345 6789"), "09123456789")
@@ -98,11 +122,14 @@ class TestValidators(unittest.TestCase):
         self.assertTrue(is_valid_mobile("09123456789"))
         self.assertFalse(is_valid_mobile("08123456789"))
         self.assertIsNone(normalize_mobile("12345"))
+        self.assertEqual(normalize_mobile("+98 0912 345 6789"), "09123456789")
+        self.assertIsNone(normalize_mobile("call 09123456789 now"))
 
     def test_postal_code(self):
         self.assertTrue(is_valid_postal_code("1234567890"))
         self.assertFalse(is_valid_postal_code("0123456789"))
         self.assertFalse(is_valid_postal_code("12345"))
+        self.assertFalse(is_valid_postal_code("1234567890x"))
 
 
 class TestBanking(unittest.TestCase):
@@ -117,6 +144,7 @@ class TestBanking(unittest.TestCase):
         self.assertFalse(validate_card_number("603799123456789"))
         self.assertFalse(validate_card_number("1111111111111111"))
         self.assertFalse(validate_card_number(""))
+        self.assertFalse(validate_card_number("6037991234567893abc"))
 
     def test_bank_from_card(self):
         self.assertEqual(bank_from_card("6037991234567893"), "بانک ملی ایران")
@@ -124,9 +152,12 @@ class TestBanking(unittest.TestCase):
         self.assertEqual(bank_from_card("621986"), "بانک سامان")
         self.assertIsNone(bank_from_card("9999991234567890"))
         self.assertIsNone(bank_from_card("6037"))
+        self.assertIsNone(bank_from_card("xx603799"))
 
     def test_format_card(self):
         self.assertEqual(format_card("6037991234567893"), "6037 9912 3456 7893")
+        with self.assertRaises(ValueError):
+            format_card("abc6037991234567893")
 
     def test_iban_validation(self):
         # Constructed with correct mod-97 check digits; 017 = Melli.
@@ -156,6 +187,10 @@ class TestText(unittest.TestCase):
         self.assertEqual(normalize_persian("مي‌خواهم كتاب"), "می‌خواهم کتاب")
         self.assertEqual(normalize_persian("سلامـــ"), "سلام")
         self.assertEqual(normalize_persian("  متن   با  فاصله "), "متن با فاصله")
+        self.assertEqual(normalize_persian("مؤسسه"), "مؤسسه")  # ؤ is Persian
+        self.assertEqual(normalize_persian("موسى"), "موسی")
+        self.assertEqual(normalize_persian("می‌‌خواهم"), "می‌خواهم")
+        self.assertEqual(normalize_persian("سلام\u00a0دنیا"), "سلام دنیا")
 
 
 if __name__ == "__main__":

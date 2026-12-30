@@ -92,9 +92,14 @@ IBAN_BANK_CODES = {
 }
 
 
-def _card_digits(card: str) -> str:
-    """Keep only the digits of a card number, accepting Persian digits."""
-    return re.sub(r"\D", "", to_english_digits(str(card)))
+def _card_digits(card: str) -> Optional[str]:
+    """Digits of a card number, or None if it holds anything but digits,
+    spaces and dashes (Persian digits accepted). Strict on purpose:
+    "6037991234567893abc" is not a card number."""
+    text = to_english_digits(str(card)).strip()
+    if not re.fullmatch(r"[0-9 \-]*", text):
+        return None
+    return re.sub(r"\D", "", text)
 
 
 def validate_card_number(card: str) -> bool:
@@ -109,7 +114,7 @@ def validate_card_number(card: str) -> bool:
     False
     """
     digits = _card_digits(card)
-    if len(digits) != 16:
+    if digits is None or len(digits) != 16:
         return False
     # A card of one repeated digit is never issued.
     if len(set(digits)) == 1:
@@ -142,7 +147,7 @@ def bank_from_card(card: str) -> Optional[str]:
     'بانک ملت'
     """
     digits = _card_digits(card)
-    if len(digits) < 6:
+    if digits is None or len(digits) < 6:
         return None
     return CARD_BINS.get(digits[:6])
 
@@ -154,6 +159,8 @@ def format_card(card: str) -> str:
     '6037 9912 3456 7893'
     """
     digits = _card_digits(card)
+    if digits is None:
+        raise ValueError(f"not a card number: {card!r}")
     return " ".join(digits[i : i + 4] for i in range(0, len(digits), 4))
 
 

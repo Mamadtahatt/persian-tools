@@ -15,7 +15,8 @@ _LETTER_MAP = {
     "ي": "ی",  # Arabic yeh -> Persian yeh
     "ك": "ک",  # Arabic kaf -> Persian kaf
     "ة": "ه",  # teh marbuta -> heh
-    "ؤ": "و",
+    "ى": "ی",  # alef maksura -> Persian yeh (موسى -> موسی)
+    # ؤ is kept: it is standard Persian spelling (مؤسسه، مؤمن).
     "إ": "ا",
     "أ": "ا",
     "ٱ": "ا",
@@ -62,8 +63,10 @@ def normalize_persian(text: str, remove_diacritics: bool = True) -> str:
     result = result.replace(_TATWEEL, "")
     if remove_diacritics:
         result = _DIACRITICS.sub("", result)
+    result = result.replace("\u00a0", " ")  # non-breaking space
     # Keep a single ZWNJ where present and drop spaces hugging it, so
-    # "می‌ خواهم" and "می ‌خواهم" both become "می‌خواهم".
-    result = re.sub(r"\s*‌\s*", "‌", result)
+    # "می‌ خواهم", "می ‌خواهم" and a doubled ZWNJ all become "می‌خواهم".
+    # Only spaces/tabs are eaten, never newlines.
+    result = re.sub(r"[ \t]*‌+[ \t]*", "‌", result)
     result = re.sub(r"[ \t]+", " ", result)
     return result.strip()
